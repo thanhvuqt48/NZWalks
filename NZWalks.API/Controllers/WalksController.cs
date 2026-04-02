@@ -1,0 +1,110 @@
+﻿using AutoMapper;
+using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Mvc;
+using NZWalks.API.Models.Domain;
+using NZWalks.API.Models.DTO;
+using NZWalks.API.Repositories;
+using System.Net.WebSockets;
+
+namespace NZWalks.API.Controllers
+{
+    [Route("api/[controller]")]
+    [ApiController]
+    public class WalksController : ControllerBase
+    {
+        private readonly IMapper mapper;
+        private readonly IWalkRepository walkRepository;
+
+        public WalksController(IMapper mapper, IWalkRepository walkRepository)
+        {
+            this.mapper = mapper;
+            this.walkRepository = walkRepository;
+        }
+
+        public IWalkRepository WalkRepository { get; }
+
+        // CREATE Walk
+        // POST: /api/walks
+        [HttpPost]
+        public async Task<IActionResult> Create([FromBody] AddWalkRequestDto addWalkRequestDto)
+        {
+            if (ModelState.IsValid)
+            {
+                // Map DTO to Domain Model
+                var walk = mapper.Map<Walk>(addWalkRequestDto);
+
+                walk = await walkRepository.CreateAsync(walk);
+
+                return Ok(mapper.Map<WalkDto>(walk));
+            } else
+            {
+                return BadRequest(ModelState);
+            }
+            
+        }
+
+        // GET Walks
+        [HttpGet]
+        public async Task<IActionResult> GetAll()
+        {
+            return Ok(mapper.Map<List<WalkDto>>(await walkRepository.GetAllAsync()));
+        }
+
+        // GET Wakk by Id
+        // GET: /api/walks/{id}
+        [HttpGet]
+        [Route("{id:Guid}")]
+        public async Task<IActionResult> GetById([FromRoute] Guid id)
+        {
+            var walk = await walkRepository.GetByIdAsync(id);
+
+            if (walk == null)
+            {
+                return NotFound();
+            }
+
+            return Ok(mapper.Map<WalkDto>(walk));
+        }
+
+        // UPDATE Walk by Id
+        // PUT: /api/walks/{id}
+        [HttpPut]
+        [Route("{id:Guid}")]
+        public async Task<IActionResult> Update([FromRoute] Guid id, [FromBody] UpdateWalkRequestDto updateWalkRequestDto)
+        {
+            if (ModelState.IsValid)
+            {
+                // Map DTO to Domain Model
+                var walk = mapper.Map<Walk>(updateWalkRequestDto);
+
+                walk = await walkRepository.UpdateAsync(id, walk);
+
+                if (walk == null)
+                {
+                    return NotFound();
+                }
+
+                return Ok(mapper.Map<WalkDto>(walk));
+            } else
+            {
+                return BadRequest(ModelState);
+            }
+            
+        }
+
+        // Detelte a Walk By Id
+        [HttpDelete]
+        [Route("{id:Guid}")]
+        public async Task<IActionResult> Delete([FromRoute] Guid id)
+        {
+            var deleteWalkDomainModel = await walkRepository.DeleteAsync(id);
+
+            if (deleteWalkDomainModel == null)
+            {
+                return NotFound();
+            }
+
+            return Ok(mapper.Map<WalkDto>(deleteWalkDomainModel));
+        }
+    }
+}
